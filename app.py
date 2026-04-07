@@ -7,18 +7,19 @@ import matplotlib.pyplot as plt
 from flask import send_file
 import csv
 from werkzeug.utils import secure_filename
+from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import A4
+from io import BytesIO
 
 
+app = Flask(__name__)  #Creates Flask application instance.
 
-
-
-
-app = Flask(__name__)
 app.config["SECRET_KEY"] = "green-campus-secret"
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///green_campus.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
-db.init_app(app)
+
+db.init_app(app)   #Connects SQLAlchemy database to Flask app.
 
 login_manager = LoginManager(app)
 login_manager.login_view = "login"
@@ -90,11 +91,7 @@ def admin_dashboard():
     admin_only()
     return render_template("admin/dashboard.html")
 
-@app.route("/admin/manage-users")
-@login_required
-def manage_users():
-    admin_only()
-    return render_template("admin/manage_users.html")
+
 
 
 
@@ -140,6 +137,60 @@ def create_quiz():
         flash("Quiz created successfully!", "success")
         return redirect(url_for("create_quiz"))
     return render_template("admin/create_quiz.html")
+
+
+#----------------------------------manage-users---------------
+
+@app.route("/admin/users")
+@login_required
+def manage_users():
+    if current_user.role != "admin":
+        return redirect(url_for("login"))
+
+    users = User.query.all()
+    return render_template("admin/manage_users.html", users=users)
+
+
+
+@app.route("/admin/add_user", methods=["POST"])
+@login_required
+def add_user():
+    if current_user.role != "admin":
+        return redirect(url_for("login"))
+
+    username = request.form["username"]
+    password = request.form["password"]
+
+    if User.query.filter_by(username=username).first():
+        flash("Username already exists")
+        return redirect(url_for("manage_users"))
+
+    user = User(username=username, password=password, role="student")
+    db.session.add(user)
+    db.session.commit()
+
+    flash("Student added successfully")
+    return redirect(url_for("manage_users"))
+
+
+@app.route("/admin/delete_user/<int:user_id>", methods=["POST"])
+@login_required
+def delete_user(user_id):
+    if current_user.role != "admin":
+        return redirect(url_for("login"))
+
+    user = User.query.get_or_404(user_id)
+
+    if user.role != "admin":
+        db.session.delete(user)
+        db.session.commit()
+        flash("User deleted successfully")
+
+    return redirect(url_for("manage_users"))
+
+
+
+
 
 
 
@@ -190,6 +241,8 @@ def resource_usage():
                 flash("CSV file uploaded successfully!", "success")
 
             return redirect(url_for("resource_usage"))
+        
+
 
         # ---------- DAILY MANUAL ENTRY ----------
         date = request.form["date"]
@@ -263,6 +316,55 @@ def analytics():
 def view_results():
     admin_only()
     return render_template("admin/view_results.html")
+
+
+#----------------------certificate of analytics----------------
+
+
+@app.route("/admin/download-analytics")
+@login_required
+def download_analytics():
+    admin_only()
+
+    # Fetch analytics data
+    usage_data = ResourceUsage.query.order_by(ResourceUsage.date).all()
+
+    buffer = BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=A4)
+    width, height = A4
+
+    pdf.setFont("Helvetica-Bold", 18)
+    pdf.drawCentredString(width / 2, height - 50, "Green Campus Analytics Report")
+
+    pdf.setFont("Helvetica", 12)
+    y = height - 100
+
+    pdf.drawString(50, y, "Date        Electricity   Water   Waste")
+    y -= 20
+
+    for u in usage_data:
+        line = f"{u.date}     {u.electricity} kWh     {u.water} L     {u.waste} Kg"
+        pdf.drawString(50, y, line)
+        y -= 18
+
+        if y < 50:
+            pdf.showPage()
+            pdf.setFont("Helvetica", 12)
+            y = height - 50
+
+    pdf.showPage()
+    pdf.save()
+
+    buffer.seek(0)
+
+    return send_file(
+        buffer,
+        as_attachment=True,
+        download_name="analytics_report.pdf",
+        mimetype="application/pdf"
+    )
+
+#---------------------------------------------------------------
 
 
 

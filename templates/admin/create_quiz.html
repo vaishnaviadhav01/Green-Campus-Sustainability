@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Create Quiz</h2>
+<h2 style="color: rgb(1, 1, 21); text-align: center; background-color: blanchedalmond;">Create Quiz</h2>
 
 <form method="POST">
-    <label>Quiz Title:</label>
+    <label style="color: rgb(1, 1, 21); text-align: center;">Quiz Title:</label>
     <input type="text" name="title" required>
 
-    <h3>Questions</h3>
+    <h3 style="color: rgb(1, 1, 21); text-align: center;">Questions</h3>
     <div id="questions-container">
         <div class="question-block">
             <input type="text" name="question" placeholder="Question" required>
@@ -17,9 +17,9 @@
             <input type="text" name="correct_answer" placeholder="Correct Answer (A/B/C/D)" required>
         </div>
     </div>
-    <button type="button" onclick="addQuestion()">+ Add Another Question</button>
+    <button type="button" onclick="addQuestion()" style="color: rgb(1, 1, 21); text-align: center;background-color: blanchedalmond">+ Add Another Question</button>
     <br><br>
-    <button type="submit">Create Quiz</button>
+    <button type="submit"  style="color: rgb(1, 1, 21); text-align: center;background-color: blanchedalmond">Create Quiz</button>
 </form>
 
 <script>

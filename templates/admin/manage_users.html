@@ -1,4 +1,54 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Manage Students</h2>
+<head><style>
+table {
+background-color: #f6f6f0; /* Light grey background for the entire table */
+}
+</style></head>
+<h1 style="color: rgb(21, 1, 2); text-align: center; background-color: bisque;">Manage Students</h1>
+
+<!-- ADD STUDENT -->
+<h3>Add New Student</h3>
+<form method="POST" action="{{ url_for('add_user') }}">
+    <input type="text" name="username" placeholder="Username" required>
+    <input type="password" name="password" placeholder="Password" required>
+    <button type="submit">Add Student</button>
+</form>
+
+<hr>
+
+<!-- STUDENT LIST -->
+<h3>Existing Users</h3>
+
+
+
+<table border="1" cellpadding="10" width="100%">
+    <tr style="background:#ee810c;color:rgb(8, 2, 22);">
+        <th>ID</th>
+        <th>Username</th>
+        <th>Role</th>
+        <th>Action</th>
+    </tr>
+
+    {% for user in users %}
+    <tr style="color:rgb(8, 2, 22);">
+        <td>{{ user.id }}</td>
+        <td>{{ user.username }}</td>
+        <td>{{ user.role }}</td>
+        <td>
+            {% if user.role != "admin" %}
+            <form method="POST"
+                  action="{{ url_for('delete_user', user_id=user.id) }}"
+                  style="display:inline;"
+                  onsubmit="return confirm('Delete this user?');">
+                <button style="background:red;color:white;">Delete</button>
+            </form>
+            {% else %}
+            ---
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+
 {% endblock %}
